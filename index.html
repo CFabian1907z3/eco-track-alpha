@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<!-- 
+  EcoTrack Beta v2.1 - Enhanced
+  Misión: Agregar sistema completo de onboarding, metas personalizadas, calculadora de compensación,
+  consejos diarios, comparador de alternativas, recordatorios y exportar datos.
+  Desarrollador: Tu Desarrollador Senior UI/UX.
+  Fecha de finalización: 30 de agosto de 2025
+  Nuevas funcionalidades:
+  - AÑADIDO: Sistema de bienvenida (onboarding) con problemática climática y encuesta de hábitos.
+  - AÑADIDO: Sistema de metas personalizadas con seguimiento.
+  - AÑADIDO: Calculadora de compensación de carbono.
+  - AÑADIDO: Consejos diarios eco-friendly personalizados.
+  - AÑADIDO: Comparador de alternativas ecológicas.
+  - AÑADIDO: Sistema de recordatorios/alarmas.
+  - AÑADIDO: Funcionalidad de exportar datos en PDF.
+-->
+<html lang="es" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Beta Enhanced</title>
+
+    <!-- Google Fonts: Poppins for titles, Inter for body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        poppins: ['Poppins', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                          light: '#34d399',
+                          DEFAULT: '#10b981',
+                          dark: '#059669'
+                        },
+                        secondary: {
+                          light: '#fbbf24',
+                          DEFAULT: '#f59e0b',
+                          dark: '#d97706'
+                        },
+                        light: {
+                          bg: '#f8fafc',
+                          card: '#ffffff',
+                          text: '#334155',
+                          'text-secondary': '#64748b',
+                          border: '#e2e8f0'
+                        },
+                        dark: {
+                          bg: '#0f172a',
+                          card: '#1e293b',
+                          text: '#cbd5e1',
+                          'text-secondary': '#94a3b8',
+                          border: '#334155'
+                        },
+                        'red-error': '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js for statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- jsPDF for export functionality -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-color: #ffffff;
+            --text-color: #334155;
+            --text-secondary-color: #64748b;
+            --border-color: #e2e8f0;
+            --primary-color: #10b981;
+            --primary-dark-color: #059669;
+        }
+
+        html.dark {
+            --bg-color: #0f172a;
+            --card-color: #1e293b;
+            --text-color: #cbd5e1;
+            --text-secondary-color: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .app-container {
+            max-width: 420px;
+            margin: auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--card-color);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        html.dark .app-container {
+           box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .app-screen {
+            flex-grow: 1;
+            padding: 1.5rem 1.5rem 6rem 1.5rem;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* --- Animaciones --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fadeInUp { animation: fadeInUp 0.5s ease-out forwards; }
+        
+        @keyframes plant-grow {
+            from { transform: scale(0.5) translateY(10px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .plant-grow-animation {
+            animation: plant-grow 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: -200px 0; }
+            100% { background-position: calc(200px + 100%) 0; }
+        }
+        .skeleton {
+            background-color: #e2e8f0;
+            background-image: linear-gradient(90deg, #e2e8f0, #f1f5f9, #e2e8f0);
+            background-size: 200px 100%;
+            background-repeat: no-repeat;
+            animation: skeleton-loading 1.5s infinite;
+        }
+        html.dark .skeleton {
+            background-color: #334155;
+            background-image: linear-gradient(90deg, #334155, #475569, #334155);
+        }
+
+        /* --- Componentes UI Mejorados --- */
+        .btn {
+            font-weight: 600;
+            padding: 0.875rem 1.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+        }
+        .btn-primary {
+             background-color: var(--primary-color);
+             color: white;
+             box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.39);
+        }
+        .btn-primary:hover {
+            background-color: var(--primary-dark-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(16, 185, 129, 0.45);
+        }
+        .btn-secondary {
+            background-color: transparent;
+            border-color: var(--border-color);
+            color: var(--text-secondary-color);
+        }
+        .btn-secondary:hover {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .floating-label-group {
+            position: relative;
+        }
+        .form-input {
+            width: 100%;
+            padding: 1.25rem 1rem 0.75rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+        .floating-label {
+            position: absolute;
+            left: 1rem;
+            top: 1rem;
+            color: var(--text-secondary-color);
+            pointer-events: none;
+            transition: all 0.2s ease-out;
+            transform-origin: left top;
+        }
+        .form-input:not(:placeholder-shown) + .floating-label,
+        .form-input:focus + .floating-label {
+            transform: translateY(-0.6rem) scale(0.75);
+            color: var(--primary-color);
+        }
+        
+        .form-error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            height: 1.25rem;
+        }
+        
+        .card {
+            background-color: var(--card-color);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+            margin-bottom: 1.25rem;
+            transition: background-color 0.3s;
+        }
+        html.dark .card {
+            box-shadow: none;
+            border: 1px solid var(--border-color);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 420px;
+            margin: auto;
+            background-color: var(--card-color);
+            border-top: 1px solid var(--border-color);
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 5rem;
+            z-index: 50;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+         html.dark .bottom-nav {
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-secondary-color);
+            transition: color 0.3s, transform 0.2s;
+            padding: 0.5rem;
+        }
+        .nav-item:hover {
+            transform: translateY(-3px);
+            color: var(--primary-color);
+        }
+        .nav-item.active {
+            color: var(--primary-dark-color);
+            font-weight: 600;
+        }
+        .nav-item i { font-size: 1.25rem; margin-bottom: 0.25rem; }
+
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex; align-items: center; justify-content: center;
+            padding: 1rem; z-index: 100;
+            opacity: 0; transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background-color: var(--card-color);
+            padding: 1.5rem; border-radius: 1.5rem;
+            width: 100%; max-width: 24rem;
+            transform: scale(0.95); opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        .modal-overlay.show .modal-content { transform: scale(1); opacity: 1; }
+        
+        #toast-notification {
+            position: fixed; bottom: 6rem; left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            background-color: var(--primary-color);
+            color: white; text-align: center;
+            padding: 0.75rem 1.5rem; border-radius: 9999px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 101; opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        #toast-notification.show { transform: translateX(-50%) scale(1); opacity: 1; }
+
+        .floating-action-button {
+            position: fixed;
+            bottom: 6rem;
+            right: calc(50% - 190px);
+            z-index: 40;
+        }
+        
+        .tab-button {
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font-weight: 500;
+            color: var(--text-secondary-color);
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: var(--primary-dark-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Nuevos estilos para onboarding y funcionalidades adicionales */
+        .onboarding-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .onboarding-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+            transition: background-color 0.3s;
+        }
+        .onboarding-dot.active {
+            background-color: var(--primary-color);
+        }
+
+        .survey-option {
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .survey-option:hover {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            background-opacity: 0.05;
+        }
+        .survey-option.selected {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .carbon-level-indicator {
+            position: relative;
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .carbon-level-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease-out;
+        }
+
+        .goal-progress-ring {
+            transform: rotate(-90deg);
+        }
+        .goal-progress-circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+        }
+
+        .reminder-time-input {
+            appearance: none;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            color: var(--text-color);
+        }
+
+    </style>
+</head>
+<body class="font-inter">
+
+    <div class="app-container">
+
+        <!-- Initial Loading Screen -->
+        <div id="loading-screen" class="absolute inset-0 bg-primary-DEFAULT flex flex-col items-center justify-center z-[200] transition-opacity duration-500">
+            <i class="fa-solid fa-seedling text-white text-6xl mb-4"></i>
+            <h1 class="text-white text-2xl font-bold font-poppins">EcoTrack</h1>
+            <p class="text-white/80 text-sm mt-2">Cargando tu mundo...</p>
+        </div>
+
+        <!-- ======================= ONBOARDING SCREENS ======================= -->
+        
+        <!-- Onboarding: Welcome & Climate Problem -->
+        <div id="screen-onboarding-welcome" class="app-screen hidden flex flex-col justify-center">
+            <div class="text-center mb-8 fadeInUp">
+                <i class="fa-solid fa-earth-americas text-blue-500 text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text">El Planeta nos Necesita</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-4 leading-relaxed">
+                    El cambio climático es una realidad. Las emisiones de CO₂ han alcanzado niveles récord, 
+                    y cada acción cuenta para revertir esta tendencia.
+                </p>
+            </div>
+            <div class="card text-center !bg-red-50 dark:!bg-red-900/20 !border-red-200 dark:!border-red-800">
+                <h3 class="font-bold text-red-600 dark:text-red-400 mb-2">Datos Alarmantes</h3>
+                <ul class="text-sm text-red-700 dark:text-red-300 space-y-1">
+                    <li>• +1.1°C de aumento global desde 1880</li>
+                    <li>• 421 ppm de CO₂ en la atmósfera</li>
+                    <li>• El nivel del mar sube 3.4mm/año</li>
+                </ul>
+            </div>
+            <div class="card text-center !bg-green-50 dark:!bg-green-900/20 !border-green-200 dark:!border-green-800">
+                <h3 class="font-bold text-green-600 dark:text-green-400 mb-2">EcoTrack te Ayuda</h3>
+                <p class="text-sm text-green-700 dark:text-green-300">
+                    Mide tu huella de carbono, establece metas, y únete a una comunidad 
+                    comprometida con el cambio positivo.
+                </p>
+            </div>
+            <div class="onboarding-dots">
+                <div class="onboarding-dot active"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+            </div>
+            <button onclick="App.nextOnboardingStep()" class="btn btn-primary w-full mt-4">Continuar</button>
+        </div>
+
+        <!-- Onboarding: Lifestyle Survey -->
+        <div id="screen-onboarding-survey" class="app-screen hidden">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold font-poppins text-light-text dark:text-dark-text">Cuéntanos sobre ti</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-2">Esto nos ayudará a personalizar tu experiencia.</p>
+            </div>
+            <form id="survey-form" class="space-y-6">
+                <div>
+                    <h3 class="font-semibold mb-3">¿Cuál es tu principal medio de transporte?</h3>
+                    <div class="space-y-2">
+                        <div class="survey-option" data-question="transport" data-value="car" data-impact="high">
+                            <p class="font-medium">🚗 Automóvil personal</p>
+                        </div>
+                        <div class="survey-option" data-question="transport" data-value="public" data-impact="medium">
+                            <p class="font-medium">🚌 Transporte público</p>
+                        </div>
+                        <div class="survey-option" data-question="transport" data-value="bike" data-impact="low">
+                            <p class="font-medium">🚴 Bicicleta/Caminata</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold mb-3">¿Cómo describes tu dieta?</h3>
+                    <div class="space-y-2">
+                        <div class="survey-option" data-question="diet" data-value="meat-heavy" data-impact="high">
+                            <p class="font-medium">🥩 Rica en carne roja</p>
+                        </div>
+                        <div class="survey-option" data-question="diet" data-value="mixed" data-impact="medium">
+                            <p class="font-medium">🍽️ Mixta balanceada</p>
+                        </div>
+                        <div class="survey-option" data-question="diet" data-value="vegetarian" data-impact="low">
+                            <p class="font-medium">🥬 Vegetariana/Vegana</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold mb-3">¿Con qué frecuencia viajas en avión?</h3>
+                    <div class="space-y-2">
+                        <div class="survey-option" data-question="flights" data-value="frequent" data-impact="high">
+                            <p class="font-medium">✈️ Varias veces al año</p>
+                        </div>
+                        <div class="survey-option" data-question="flights" data-value="occasional" data-impact="medium">
+                            <p class="font-medium">🛫 Ocasionalmente</p>
+                        </div>
+                        <div class="survey-option" data-question="flights" data-value="rare" data-impact="low">
+                            <p class="font-medium">🏠 Rara vez o nunca</p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <div class="onboarding-dots">
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot active"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+            </div>
+            <button id="survey-continue-btn" onclick="App.nextOnboardingStep()" class="btn btn-primary w-full mt-6" disabled>Continuar</button>
+        </div>
+
+        <!-- Onboarding: Carbon Level Results -->
+        <div id="screen-onboarding-results" class="app-screen hidden">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold font-poppins text-light-text dark:text-dark-text">Tu Nivel de Impacto</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-2">Basado en tus respuestas</p>
+            </div>
+            
+            <div class="card text-center">
+                <div class="w-24 h-24 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl" id="impact-level-icon">
+                    <!-- Se llenará dinámicamente -->
+                </div>
+                <h3 id="impact-level-title" class="text-xl font-bold mb-2"></h3>
+                <p id="impact-level-description" class="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4"></p>
+                
+                <div class="carbon-level-indicator mb-2">
+                    <div id="carbon-level-fill" class="carbon-level-fill h-full"></div>
+                </div>
+                <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">
+                    Huella estimada: <span id="estimated-footprint" class="font-bold"></span> toneladas CO₂/año
+                </p>
+            </div>
+
+            <div class="card">
+                <h4 class="font-bold mb-3">Recomendaciones Personalizadas</h4>
+                <div id="personalized-tips" class="space-y-2 text-sm"></div>
+            </div>
+
+            <div class="onboarding-dots">
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot active"></div>
+                <div class="onboarding-dot"></div>
+            </div>
+            <button onclick="App.nextOnboardingStep()" class="btn btn-primary w-full mt-6">¡Empezar mi Viaje Eco!</button>
+        </div>
+
+        <!-- Onboarding: Set Initial Goal -->
+        <div id="screen-onboarding-goal" class="app-screen hidden">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold font-poppins text-light-text dark:text-dark-text">Establece tu Primera Meta</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-2">¿Cuánto quieres reducir tu huella este mes?</p>
+            </div>
+            
+            <div class="card">
+                <div class="space-y-4">
+                    <div class="survey-option goal-option" data-reduction="10">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Reducción Moderada</p>
+                                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">10% menos emisiones</p>
+                            </div>
+                            <span class="text-2xl">🌱</span>
+                        </div>
+                    </div>
+                    <div class="survey-option goal-option" data-reduction="25">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Reducción Ambiciosa</p>
+                                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">25% menos emisiones</p>
+                            </div>
+                            <span class="text-2xl">🌿</span>
+                        </div>
+                    </div>
+                    <div class="survey-option goal-option" data-reduction="50">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium">Transformación Total</p>
+                                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">50% menos emisiones</p>
+                            </div>
+                            <span class="text-2xl">🌳</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="onboarding-dots">
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot"></div>
+                <div class="onboarding-dot active"></div>
+            </div>
+            <button id="goal-continue-btn" onclick="App.completeOnboarding()" class="btn btn-primary w-full mt-6" disabled>¡Comenzar!</button>
+        </div>
+
+        <!-- ======================= MAIN SCREENS ======================= -->
+        
+        <div id="screen-login" class="app-screen hidden flex flex-col justify-center">
+            <div class="text-center mb-8 fadeInUp">
+                <i class="fa-solid fa-tree text-primary-DEFAULT text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text">Bienvenido de nuevo</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-2">Inicia sesión para continuar tu viaje.</p>
+            </div>
+            <form id="login-form" class="w-full space-y-4 fadeInUp" style="animation-delay: 0.2s;">
+                <div class="floating-label-group">
+                    <input type="email" id="login-email" class="form-input peer" placeholder=" " required aria-label="Correo electrónico">
+                    <label for="login-email" class="floating-label"><i class="fa-solid fa-envelope mr-2 opacity-50"></i>Email</label>
+                </div>
+                <div id="login-email-error" class="form-error-message"></div>
+                
+                <div class="floating-label-group">
+                    <input type="password" id="login-password" class="form-input pr-12 peer" placeholder=" " required aria-label="Contraseña">
+                    <label for="login-password" class="floating-label"><i class="fa-solid fa-lock mr-2 opacity-50"></i>Contraseña</label>
+                    <button type="button" aria-label="Mostrar u ocultar contraseña" class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-light-text-secondary dark:text-dark-text-secondary" id="toggle-password-login">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <div id="login-password-error" class="form-error-message"></div>
+
+                <button type="submit" class="btn btn-primary w-full !mt-6">Iniciar Sesión</button>
+                <p class="text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">¿No tienes cuenta? <a href="#" onclick="App.showScreen('screen-register'); return false;" class="font-semibold text-primary-DEFAULT hover:underline">Regístrate</a></p>
+            </form>
+        </div>
+
+        <div id="screen-register" class="app-screen hidden flex flex-col justify-center">
+             <div class="text-center mb-8 fadeInUp">
+                <i class="fa-solid fa-leaf text-primary-DEFAULT text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text">Únete a la comunidad</h2>
+                <p class="text-light-text-secondary dark:text-dark-text-secondary mt-2">Crea una cuenta para empezar a mejorar el planeta.</p>
+            </div>
+            <form id="register-form" class="w-full space-y-4 fadeInUp" style="animation-delay: 0.2s;">
+                 <div class="floating-label-group">
+                    <input type="text" id="register-name" class="form-input peer" placeholder=" " required aria-label="Nombre">
+                    <label for="register-name" class="floating-label"><i class="fa-solid fa-user mr-2 opacity-50"></i>Nombre</label>
+                </div>
+                <div id="register-name-error" class="form-error-message"></div>
+
+                <div class="floating-label-group">
+                    <input type="email" id="register-email" class="form-input peer" placeholder=" " required aria-label="Correo electrónico">
+                    <label for="register-email" class="floating-label"><i class="fa-solid fa-envelope mr-2 opacity-50"></i>Email</label>
+                </div>
+                 <div id="register-email-error" class="form-error-message"></div>
+
+                <div class="floating-label-group">
+                    <input type="password" id="register-password" class="form-input pr-12 peer" placeholder=" " required aria-label="Contraseña">
+                    <label for="register-password" class="floating-label"><i class="fa-solid fa-lock mr-2 opacity-50"></i>Contraseña</label>
+                    <button type="button" aria-label="Mostrar u ocultar contraseña" class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-light-text-secondary dark:text-dark-text-secondary" id="toggle-password-register">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <div id="register-password-error" class="form-error-message"></div>
+
+                <button type="submit" class="btn btn-primary w-full !mt-6">Registrarse</button>
+                <p class="text-center text-sm text-light-text-secondary dark:text-dark-text-secondary">¿Ya tienes cuenta? <a href="#" onclick="App.showScreen('screen-login'); return false;" class="font-semibold text-primary-DEFAULT hover:underline">Inicia Sesión</a></p>
+            </form>
+        </div>
+
+        <div id="screen-dashboard" class="app-screen hidden">
+            <div id="dashboard-skeleton" class="hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-full mr-4 skeleton"></div>
+                        <div>
+                            <div class="h-4 w-16 bg-gray-200 rounded skeleton mb-2"></div>
+                            <div class="h-6 w-32 bg-gray-200 rounded skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-full skeleton"></div>
+                </div>
+                <div class="h-36 w-full rounded-3xl skeleton mb-4"></div>
+                <div class="h-48 w-full rounded-3xl skeleton mb-4"></div>
+            </div>
+
+            <div id="dashboard-content">
+                <header class="flex items-center justify-between mb-6">
+                    <div class="flex items-center">
+                        <img id="user-avatar" src="https://placehold.co/48x48/10b981/ffffff?text=U" class="w-12 h-12 rounded-full mr-4 border-2 border-primary-dark shadow-md" alt="User Avatar">
+                        <div>
+                            <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">¡Hola,</p>
+                            <h1 id="user-name" class="text-2xl font-bold text-light-text dark:text-dark-text">Usuario</h1>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                         <button onclick="App.showScreen('screen-notifications')" class="w-10 h-10 rounded-full bg-light-bg dark:bg-dark-card text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-border dark:hover:bg-dark-border transition-colors duration-200" aria-label="Notificaciones">
+                            <i class="fa-solid fa-bell"></i>
+                        </button>
+                        <button id="dark-mode-toggle" class="w-10 h-10 rounded-full bg-light-bg dark:bg-dark-card text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-border dark:hover:bg-dark-border transition-colors duration-200" aria-label="Cambiar tema">
+                            <i class="fa-solid fa-moon"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Daily Tip Card -->
+                <div id="daily-tip-card" class="card bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-2xl mb-4">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <h4 class="font-bold mb-1">💡 Consejo del Día</h4>
+                            <p id="daily-tip-text" class="text-sm opacity-90">Cargando consejo personalizado...</p>
+                        </div>
+                        <button onclick="App.generateDailyTip()" class="ml-2 text-white/70 hover:text-white" aria-label="Nuevo consejo">
+                            <i class="fa-solid fa-refresh"></i>
+                        </button>
+                    </div>
+                </div>
+    
+                <div class="card bg-gradient-to-br from-[#10b981] to-[#6ee7b7] text-white p-6 rounded-3xl shadow-lg shadow-emerald-500/30 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-sm font-medium">Tu huella de carbono semanal</p>
+                        <p class="text-xs font-semibold px-2 py-1 rounded-full bg-white/20">Última semana</p>
+                    </div>
+                    <h3 id="weekly-carbon-footprint" class="text-5xl font-extrabold my-2">-- kg CO₂e</h3>
+                    <p id="weekly-footprint-tip" class="text-sm font-light text-white/90 flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-up"></i>
+                        <span>Calculando...</span>
+                    </p>
+                </div>
+
+                <!-- Personal Goals Card -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-xl font-semibold">Tu Meta Personal</h4>
+                        <button onclick="App.showModal('modal-set-goal')" class="text-primary-DEFAULT hover:text-primary-dark" aria-label="Editar meta">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                    </div>
+                    <div id="goal-progress-container">
+                        <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary text-center">Establece una meta para comenzar</p>
+                    </div>
+                </div>
+                
+                <div class="card text-center">
+                    <h4 class="text-xl font-semibold mb-2">Tu Jardín Virtual</h4>
+                    <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">Tus acciones positivas hacen crecer tu jardín.</p>
+                    <div id="virtual-garden" class="w-full h-40 bg-emerald-50 dark:bg-slate-700 rounded-xl relative overflow-hidden flex items-end justify-center">
+                        <div class="absolute bottom-0 left-0 right-0 h-12 bg-green-800/20 dark:bg-green-300/10"></div>
+                        <p id="garden-placeholder" class="text-gray-400 text-sm">Registra una actividad para plantar tu primera semilla.</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h4 class="text-xl font-semibold mb-4">Tu Progreso</h4>
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-medium mb-1">
+                            <span id="user-level" class="text-secondary-dark dark:text-secondary-light">Nivel 1: Eco-Padawan</span>
+                            <span id="points-count" class="font-bold">0 Puntos</span>
+                        </div>
+                        <div class="w-full bg-light-border dark:bg-dark-border rounded-full h-2.5">
+                            <div id="progress-bar" class="bg-secondary-DEFAULT h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-around text-center mt-4">
+                        <a href="#" onclick="App.navigateTo('screen-achievements', null)" class="flex flex-col items-center">
+                            <i class="fa-solid fa-trophy text-primary-DEFAULT text-3xl"></i>
+                            <p id="achievements-count" class="text-lg font-bold mt-1">0</p>
+                            <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">Logros</p>
+                        </a>
+                        <a href="#" onclick="App.navigateTo('screen-challenges', null)" class="flex flex-col items-center">
+                             <i class="fa-solid fa-flag-checkered text-primary-DEFAULT text-3xl"></i>
+                            <p id="challenges-count" class="text-lg font-bold mt-1">0/3</p>
+                            <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">Desafíos</p>
+                        </a>
+                    </div>
+                </div>
+                
+                <div id="recent-activities" class="card">
+                    <h4 class="text-xl font-semibold mb-4">Actividad Reciente</h4>
+                    <div id="activity-list" class="space-y-3"></div>
+                    <p id="no-activities" class="text-center text-light-text-secondary dark:text-dark-text-secondary mt-4 hidden">Aún no hay actividades registradas.</p>
+                </div>
+            </div>
+             <button onclick="App.showModal('modal-add-activity')" class="floating-action-button btn btn-primary rounded-full w-14 h-14 flex items-center justify-center text-2xl shadow-lg" aria-label="Añadir nueva actividad">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+
+        <div id="screen-stats" class="app-screen hidden">
+             <h1 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text mb-6">Tus Estadísticas</h1>
+             
+             <!-- Export and Carbon Calculator buttons -->
+             <div class="flex gap-2 mb-4">
+                <button onclick="App.exportData()" class="btn btn-secondary flex-1 !p-3">
+                    <i class="fa-solid fa-download mr-2"></i>Exportar
+                </button>
+                <button onclick="App.showModal('modal-carbon-calculator')" class="btn btn-secondary flex-1 !p-3">
+                    <i class="fa-solid fa-calculator mr-2"></i>Compensar
+                </button>
+             </div>
+
+             <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="card !p-4 text-center">
+                    <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Huella Total</p>
+                    <p id="stats-total-footprint" class="text-2xl font-bold text-primary-DEFAULT">0 kg</p>
+                </div>
+                <div class="card !p-4 text-center">
+                    <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Mejor Día</p>
+                    <p id="stats-best-day" class="text-2xl font-bold text-primary-DEFAULT">--</p>
+                </div>
+             </div>
+            <div class="card">
+                <h4 class="text-xl font-semibold mb-4">Huella de Carbono (Histórico)</h4>
+                <canvas id="emissions-chart"></canvas>
+            </div>
+            <div class="card">
+                <h4 class="text-xl font-semibold mb-4">Desglose por Categoría</h4>
+                <div class="max-w-[250px] mx-auto">
+                    <canvas id="category-chart"></canvas>
+                </div>
+            </div>
+             <div class="card">
+                <a href="#" onclick="App.showScreen('screen-methodology')" class="flex justify-between items-center">
+                    <div>
+                        <h4 class="text-xl font-semibold">Nuestra Metodología</h4>
+                        <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Descubre cómo calculamos tu huella.</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+        
+        <div id="screen-community" class="app-screen hidden">
+            <h1 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text mb-2">Comunidad</h1>
+            <p class="text-light-text-secondary dark:text-dark-text-secondary mb-6">Conecta, comparte y compite con otros eco-guerreros.</p>
+
+            <div class="card">
+                <h4 class="text-xl font-semibold mb-4">Foro Global</h4>
+                <div id="forum-posts" class="space-y-4 max-h-[50vh] overflow-y-auto pr-2">
+                    <!-- Las tarjetas de posts se inyectarán aquí -->
+                </div>
+                 <form id="forum-post-form" class="mt-4">
+                    <textarea id="forum-post-text" class="form-input !p-3" rows="2" placeholder="Comparte una idea eco-amigable..."></textarea>
+                    <button type="submit" class="btn btn-primary w-full mt-2">Publicar</button>
+                </form>
+            </div>
+            <div class="card">
+                <h4 class="text-xl font-semibold mb-4">Leaderboard</h4>
+                <div id="leaderboard-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <div id="screen-challenges" class="app-screen hidden">
+             <header class="flex items-center mb-6">
+                <button onclick="App.goBack()" class="mr-4 text-xl" aria-label="Volver"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-3xl font-bold font-poppins">Desafíos</h1>
+            </header>
+            <div class="flex items-center justify-center bg-light-bg dark:bg-dark-bg p-1 rounded-full mb-4">
+                <button class="tab-button flex-1 active" onclick="App.renderChallenges('available', this)">Disponibles</button>
+                <button class="tab-button flex-1" onclick="App.renderChallenges('active', this)">Activos</button>
+                <button class="tab-button flex-1" onclick="App.renderChallenges('completed', this)">Completados</button>
+            </div>
+            <div id="challenges-list" class="space-y-4"></div>
+        </div>
+
+        <div id="screen-achievements" class="app-screen hidden">
+             <header class="flex items-center mb-6">
+                <button onclick="App.goBack()" class="mr-4 text-xl" aria-label="Volver"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-3xl font-bold font-poppins">Logros</h1>
+            </header>
+            <div id="achievements-grid" class="grid grid-cols-3 gap-4"></div>
+        </div>
+
+        <div id="screen-methodology" class="app-screen hidden">
+            <header class="flex items-center mb-6">
+                <button onclick="App.goBack()" class="mr-4 text-xl" aria-label="Volver"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-3xl font-bold font-poppins">Metodología</h1>
+            </header>
+            <div class="card space-y-4 text-sm">
+                <p class="text-base text-light-text-secondary dark:text-dark-text-secondary">Nuestros cálculos se basan en factores de emisión estandarizados de fuentes confiables para ofrecerte una estimación precisa de tu huella de carbono.</p>
+                <div>
+                    <h3 class="font-bold text-lg text-light-text dark:text-dark-text">Transporte</h3>
+                    <p class="mt-1"><code>kg CO₂e = distancia (km) * factor_emisión</code></p>
+                    <p class="mt-2 text-xs"><strong>Fuente principal:</strong> DEFRA 2023</p>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-light-text dark:text-dark-text">Alimentación</h3>
+                    <p class="mt-1"><code>kg CO₂e = masa (kg) * factor_emisión</code></p>
+                    <p class="mt-2 text-xs"><strong>Fuente principal:</strong> Our World in Data</p>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-light-text dark:text-dark-text">Energía</h3>
+                    <p class="mt-1"><code>kg CO₂e = consumo (kWh) * factor_emisión</code></p>
+                    <p class="mt-2 text-xs"><strong>Fuente principal:</strong> IEA</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-notifications" class="app-screen hidden">
+            <header class="flex items-center justify-between mb-6">
+                <div class="flex items-center">
+                    <button onclick="App.goBack()" class="mr-4 text-xl" aria-label="Volver"><i class="fa-solid fa-arrow-left"></i></button>
+                    <h1 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text">Notificaciones</h1>
+                </div>
+                <button onclick="App.showModal('modal-reminders')" class="text-primary-DEFAULT hover:text-primary-dark" aria-label="Configurar recordatorios">
+                    <i class="fa-solid fa-clock"></i>
+                </button>
+            </header>
+            <div id="notification-list" class="space-y-3">
+                <p class="text-center text-light-text-secondary dark:text-dark-text-secondary mt-8">No tienes notificaciones nuevas.</p>
+            </div>
+        </div>
+
+        <!-- Personal Goals Screen -->
+        <div id="screen-goals" class="app-screen hidden">
+            <header class="flex items-center mb-6">
+                <button onclick="App.goBack()" class="mr-4 text-xl" aria-label="Volver"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text">Metas Personales</h1>
+            </header>
+            <div id="goals-list" class="space-y-4">
+                <!-- Goals will be rendered here -->
+            </div>
+            <button onclick="App.showModal('modal-set-goal')" class="btn btn-primary w-full mt-4">
+                <i class="fa-solid fa-plus mr-2"></i>Nueva Meta
+            </button>
+        </div>
+
+        <div id="screen-profile" class="app-screen hidden">
+             <h1 class="text-3xl font-bold font-poppins text-light-text dark:text-dark-text mb-6">Tu Perfil</h1>
+            <div class="card flex flex-col items-center text-center">
+                <div class="relative">
+                    <img id="profile-avatar" src="https://placehold.co/100x100/10b981/ffffff?text=U" class="w-24 h-24 rounded-full mb-4 border-4 border-primary-DEFAULT shadow-xl" alt="Profile Avatar">
+                    <button onclick="App.showModal('modal-edit-profile')" class="absolute bottom-4 -right-1 bg-white dark:bg-dark-card w-8 h-8 rounded-full flex items-center justify-center border border-light-border dark:border-dark-border text-primary-DEFAULT" aria-label="Cambiar avatar">
+                        <i class="fa-solid fa-camera"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <h2 id="profile-name" class="text-2xl font-bold text-light-text dark:text-dark-text">Nombre de Usuario</h2>
+                    <button onclick="App.showModal('modal-edit-profile')" aria-label="Editar nombre"><i class="fa-solid fa-pen-to-square text-sm text-primary-DEFAULT"></i></button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <a href="#" onclick="App.navigateTo('screen-achievements', null)" class="flex justify-between items-center">
+                    <h4 class="text-xl font-semibold">Tus Logros</h4>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+                <div id="user-achievements" class="grid grid-cols-4 gap-4 text-center mt-4">
+                   <p class="col-span-4 text-sm text-light-text-secondary dark:text-dark-text-secondary">Gana puntos para desbloquear logros.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <a href="#" onclick="App.navigateTo('screen-goals', null)" class="flex justify-between items-center mb-4">
+                    <h4 class="text-xl font-semibold">Mis Metas</h4>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+            
+            <div class="card">
+                 <h4 class="text-xl font-semibold mb-4">Configuración</h4>
+                 <button onclick="App.logout()" class="btn btn-secondary w-full">Cerrar Sesión</button>
+                 <button class="text-red-500 text-sm mt-4 w-full text-center hover:underline">Eliminar cuenta</button>
+            </div>
+        </div>
+        
+        <!-- ======================= MODALS ======================= -->
+        
+        <div id="modal-add-activity" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-activity-title">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modal-add-activity-title" class="text-xl font-bold">Registrar Actividad</h3>
+                    <button onclick="App.hideModal('modal-add-activity')" class="text-light-text-secondary dark:text-dark-text-secondary" aria-label="Cerrar"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <form id="activity-form" class="space-y-4">
+                    <div>
+                        <label for="activity-category" class="sr-only">Categoría</label>
+                        <select id="activity-category" class="form-input !p-3" required>
+                            <option value="">Selecciona una categoría</option>
+                            <option value="transporte">Transporte</option>
+                            <option value="alimentacion">Alimentación</option>
+                            <option value="energia">Energía</option>
+                            <option value="residuos">Residuos</option>
+                        </select>
+                    </div>
+                    <div id="dynamic-form-fields" class="space-y-4"></div>
+                    <button type="submit" class="btn btn-primary w-full">Registrar</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="modal-calculation" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-calculation-title">
+            <div class="modal-content text-center">
+                 <div class="w-16 h-16 rounded-full bg-primary-DEFAULT/10 text-primary-DEFAULT flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-leaf text-3xl"></i>
+                </div>
+                <h3 id="modal-calculation-title" class="text-2xl font-bold text-light-text dark:text-dark-text mb-2">¡Actividad Registrada!</h3>
+                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4" id="modal-carbon-saved"></p>
+                <div id="calculation-details" class="bg-light-bg dark:bg-dark-bg p-4 rounded-xl text-sm text-left mb-4">
+                    <p class="font-semibold mb-2">Detalles del Cálculo:</p>
+                    <ul class="list-disc list-inside space-y-1 text-light-text-secondary dark:text-dark-text-secondary">
+                        <li><strong class="text-light-text dark:text-dark-text">Fórmula:</strong> <span id="modal-formula"></span></li>
+                        <li><strong class="text-light-text dark:text-dark-text">Factor:</strong> <span id="modal-factor"></span></li>
+                        <li><strong class="text-light-text dark:text-dark-text">Fuente:</strong> <a id="modal-source" href="#" target="_blank" class="text-primary-DEFAULT hover:underline"></a></li>
+                    </ul>
+                </div>
+                <!-- Alternative suggestions -->
+                <div id="alternative-suggestions" class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl text-sm text-left mb-4">
+                    <p class="font-semibold mb-2 text-blue-600 dark:text-blue-400">💡 Alternativas más Eco-friendly:</p>
+                    <div id="alternatives-list"></div>
+                </div>
+                <button onclick="App.hideModal('modal-calculation')" class="btn btn-primary w-full">Entendido</button>
+            </div>
+        </div>
+        
+        <div id="modal-edit-profile" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-edit-profile-title">
+            <div class="modal-content">
+                <h3 id="modal-edit-profile-title" class="text-xl font-bold mb-4">Editar Perfil</h3>
+                <form id="edit-profile-form" class="space-y-4">
+                    <div class="floating-label-group">
+                        <input type="text" id="edit-profile-name" class="form-input peer" placeholder=" " required>
+                        <label for="edit-profile-name" class="floating-label">Nombre</label>
+                    </div>
+                    <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Cambiar avatar (próximamente)</p>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="App.hideModal('modal-edit-profile')" class="btn btn-secondary w-full">Cancelar</button>
+                        <button type="submit" class="btn btn-primary w-full">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- New Goal Setting Modal -->
+        <div id="modal-set-goal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-set-goal-title">
+            <div class="modal-content">
+                <h3 id="modal-set-goal-title" class="text-xl font-bold mb-4">Establecer Meta Personal</h3>
+                <form id="goal-form" class="space-y-4">
+                    <div>
+                        <label for="goal-type" class="block text-sm font-medium mb-2">Tipo de Meta</label>
+                        <select id="goal-type" class="form-input !p-3" required>
+                            <option value="">Selecciona un tipo</option>
+                            <option value="reduce-total">Reducir huella total</option>
+                            <option value="reduce-transport">Reducir transporte</option>
+                            <option value="reduce-food">Reducir alimentación</option>
+                            <option value="increase-green">Aumentar actividades verdes</option>
+                        </select>
+                    </div>
+                    <div class="floating-label-group">
+                        <input type="number" id="goal-target" class="form-input peer" placeholder=" " required min="1" max="90">
+                        <label for="goal-target" class="floating-label">Reducción objetivo (%)</label>
+                    </div>
+                    <div>
+                        <label for="goal-timeframe" class="block text-sm font-medium mb-2">Plazo</label>
+                        <select id="goal-timeframe" class="form-input !p-3" required>
+                            <option value="">Selecciona un plazo</option>
+                            <option value="7">1 semana</option>
+                            <option value="30">1 mes</option>
+                            <option value="90">3 meses</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2 mt-6">
+                        <button type="button" onclick="App.hideModal('modal-set-goal')" class="btn btn-secondary w-full">Cancelar</button>
+                        <button type="submit" class="btn btn-primary w-full">Crear Meta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Carbon Calculator Modal -->
+        <div id="modal-carbon-calculator" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-calculator-title">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modal-calculator-title" class="text-xl font-bold">Calculadora de Compensación</h3>
+                    <button onclick="App.hideModal('modal-carbon-calculator')" class="text-light-text-secondary dark:text-dark-text-secondary" aria-label="Cerrar"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="space-y-4">
+                    <div class="floating-label-group">
+                        <input type="number" id="compensation-amount" class="form-input peer" placeholder=" " required min="0.1" step="0.1">
+                        <label for="compensation-amount" class="floating-label">kg CO₂ a compensar</label>
+                    </div>
+                    <button onclick="App.calculateCompensation()" class="btn btn-primary w-full">Calcular</button>
+                    <div id="compensation-results" class="hidden bg-green-50 dark:bg-green-900/20 p-4 rounded-xl">
+                        <h4 class="font-bold text-green-600 dark:text-green-400 mb-2">Opciones de Compensación</h4>
+                        <div id="compensation-options" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reminders Modal -->
+        <div id="modal-reminders" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reminders-title">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="modal-reminders-title" class="text-xl font-bold">Recordatorios</h3>
+                    <button onclick="App.hideModal('modal-reminders')" class="text-light-text-secondary dark:text-dark-text-secondary" aria-label="Cerrar"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="flex items-center gap-3">
+                            <input type="checkbox" id="reminder-daily" class="w-4 h-4 text-primary-DEFAULT">
+                            <span>Recordatorio diario de actividades</span>
+                        </label>
+                        <input type="time" id="reminder-daily-time" class="reminder-time-input w-full mt-2" value="19:00">
+                    </div>
+                    <div>
+                        <label class="flex items-center gap-3">
+                            <input type="checkbox" id="reminder-weekly" class="w-4 h-4 text-primary-DEFAULT">
+                            <span>Resumen semanal</span>
+                        </label>
+                        <select id="reminder-weekly-day" class="form-input !p-2 mt-2">
+                            <option value="0">Domingo</option>
+                            <option value="1">Lunes</option>
+                            <option value="6">Sábado</option>
+                        </select>
+                    </div>
+                    <button onclick="App.saveReminders()" class="btn btn-primary w-full">Guardar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-achievement-unlocked" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-achievement-title">
+            <div class="modal-content text-center">
+                 <i class="fa-solid fa-trophy text-5xl text-secondary-DEFAULT mb-4"></i>
+                <h3 id="modal-achievement-title" class="text-2xl font-bold text-light-text dark:text-dark-text">¡Logro Desbloqueado!</h3>
+                <p id="modal-achievement-name" class="text-lg font-semibold mt-2"></p>
+                <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">¡Sigue así!</p>
+                <button onclick="App.hideModal('modal-achievement-unlocked')" class="btn btn-primary w-full mt-4">Genial</button>
+            </div>
+        </div>
+        
+        <div id="toast-notification" role="status" aria-live="polite"></div>
+
+        <!-- ======================= NAVIGATION ======================= -->
+        
+        <nav class="bottom-nav">
+            <a href="#" class="nav-item active" onclick="App.navigateTo('screen-dashboard', this); return false;" aria-label="Inicio" role="tab">
+                <i class="fa-solid fa-home"></i>
+                <span class="text-xs">Inicio</span>
+            </a>
+            <a href="#" class="nav-item" onclick="App.navigateTo('screen-stats', this); return false;" aria-label="Estadísticas" role="tab">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span class="text-xs">Estadísticas</span>
+            </a>
+            <a href="#" class="nav-item" onclick="App.navigateTo('screen-challenges', this); return false;" aria-label="Desafíos" role="tab">
+                <i class="fa-solid fa-flag-checkered"></i>
+                <span class="text-xs">Desafíos</span>
+            </a>
+            <a href="#" class="nav-item" onclick="App.navigateTo('screen-community', this); return false;" aria-label="Comunidad" role="tab">
+                <i class="fa-solid fa-users"></i>
+                <span class="text-xs">Comunidad</span>
+            </a>
+            <a href="#" class="nav-item" onclick="App.navigateTo('screen-profile', this); return false;" aria-label="Perfil" role="tab">
+                <i class="fa-solid fa-user-circle"></i>
+                <span class="text-xs">Perfil</span>
+            </a>
+        </nav>
+    </div>
+
+    <script>
+    const App = {
+        state: {
+            user: null,
+            currentScreen: 'loading-screen',
+            previousScreen: null,
+            activities: [],
+            emissionFactors: [],
+            isDarkMode: false,
+            challenges: {
+                available: [],
+                active: [],
+                completed: []
+            },
+            achievements: [],
+            userLevel: 1,
+            userPoints: 0,
+            // New state for enhanced features
+            onboardingStep: 0,
+            onboardingData: {},
+            personalGoals: [],
+            dailyTips: [],
+            reminders: {
+                daily: { enabled: false, time: '19:00' },
+                weekly: { enabled: false, day: 0 }
+            },
+            userCarbonProfile: {
+                level: 'medium',
+                estimatedAnnual: 8.5
+            }
+        },
+        
+        async init() {
+            await this.loadEmissionFactors();
+            this.loadMockData();
+            this.loadDailyTips();
+            
+            this.state.isDarkMode = localStorage.getItem('darkMode') === 'true';
+            this.applyTheme();
+
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('opacity-0', 'pointer-events-none');
+                
+                const savedUser = localStorage.getItem('user');
+                const completedOnboarding = localStorage.getItem('onboardingCompleted');
+                
+                if (savedUser && completedOnboarding) {
+                    this.state.user = JSON.parse(savedUser);
+                    this.state.activities = JSON.parse(localStorage.getItem('activities')) || [];
+                    this.state.personalGoals = JSON.parse(localStorage.getItem('personalGoals')) || [];
+                    this.state.reminders = JSON.parse(localStorage.getItem('reminders')) || this.state.reminders;
+                    this.updateUserStats();
+                    this.navigateTo('screen-dashboard');
+                } else if (savedUser && !completedOnboarding) {
+                    this.showScreen('screen-onboarding-welcome');
+                } else {
+                    this.showScreen('screen-login');
+                }
+            }, 1500);
+
+            this.addEventListeners();
+            this.renderDynamicFormFields();
+            this.setupOnboardingListeners();
+            this.generateDailyTip();
+        },
+
+        loadMockData() {
+            this.state.challenges.available = [
+                { id: 'ch1', title: 'Semana Vegana', description: 'Registra 5 actividades de alimentación vegana.', reward: 100, icon: 'fa-carrot', goal: 5, progress: 0, category: 'alimentacion' },
+                { id: 'ch2', title: 'Ciclista Urbano', description: 'Recorre 30km en bicicleta.', reward: 150, icon: 'fa-bicycle', goal: 30, progress: 0, category: 'transporte', factorId: 'bicycle'},
+                { id: 'ch3', title: 'Guerrero del Reciclaje', description: 'Reduce 10kg de residuos.', reward: 80, icon: 'fa-recycle', goal: 10, progress: 0, category: 'residuos'},
+            ];
+            this.state.achievements = [
+                { id: 'ac1', name: 'Primer Paso', icon: 'fa-shoe-prints', requiredPoints: 10, unlocked: false },
+                { id: 'ac2', name: 'Eco-Iniciado', icon: 'fa-seedling', requiredPoints: 50, unlocked: false },
+                { id: 'ac3', name: 'Planeta Feliz', icon: 'fa-earth-americas', requiredPoints: 100, unlocked: false },
+                { id: 'ac4', name: 'Superhéroe Verde', icon: 'fa-shield-halved', requiredPoints: 200, unlocked: false },
+                { id: 'ac5', name: 'Meta Cumplida', icon: 'fa-bullseye', requiredPoints: 300, unlocked: false }
+            ];
+        },
+
+        loadDailyTips() {
+            this.state.dailyTips = [
+                { category: 'transport', tip: 'Caminar o usar bicicleta para distancias cortas puede reducir tu huella hasta un 90%.' },
+                { category: 'food', tip: 'Reducir el consumo de carne una vez por semana puede ahorrar 1.6 kg de CO₂.' },
+                { category: 'energy', tip: 'Desconectar dispositivos cuando no los uses puede ahorrar 10% de electricidad.' },
+                { category: 'general', tip: 'Usar una botella reutilizable evita 167 botellas plásticas al año.' },
+                { category: 'transport', tip: 'Compartir viajes en auto reduce las emisiones a la mitad por persona.' },
+                { category: 'food', tip: 'Comprar productos locales reduce la huella del transporte hasta 7 veces.' },
+                { category: 'energy', tip: 'Las duchas de 5 minutos en lugar de 10 ahorran 25 kg de CO₂ al mes.' },
+                { category: 'general', tip: 'Reparar en lugar de comprar nuevo reduce tu huella hasta un 80%.' }
+            ];
+        },
+
+        // ===== ONBOARDING SYSTEM =====
+        setupOnboardingListeners() {
+            // Survey options selection
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.survey-option')) {
+                    const option = e.target.closest('.survey-option');
+                    const question = option.dataset.question;
+                    const value = option.dataset.value;
+                    const impact = option.dataset.impact;
+                    
+                    if (question) {
+                        // Remove selection from other options in same question
+                        document.querySelectorAll(`[data-question="${question}"]`).forEach(opt => 
+                            opt.classList.remove('selected'));
+                        option.classList.add('selected');
+                        
+                        // Store answer
+                        this.state.onboardingData[question] = { value, impact };
+                        
+                        // Check if survey is complete
+                        this.checkSurveyCompletion();
+                    }
+                }
+                
+                if (e.target.closest('.goal-option')) {
+                    const option = e.target.closest('.goal-option');
+                    document.querySelectorAll('.goal-option').forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    this.state.onboardingData.goalReduction = parseInt(option.dataset.reduction);
+                    document.getElementById('goal-continue-btn').disabled = false;
+                }
+            });
+
+            // Goal form
+            document.getElementById('goal-form').addEventListener('submit', this.handleGoalCreation.bind(this));
+        },
+
+        nextOnboardingStep() {
+            this.state.onboardingStep++;
+            const steps = [
+                'screen-onboarding-welcome',
+                'screen-onboarding-survey', 
+                'screen-onboarding-results',
+                'screen-onboarding-goal'
+            ];
+            
+            if (this.state.onboardingStep === 2) {
+                // Moving to results, calculate user's profile
+                this.calculateCarbonProfile();
+            }
+            
+            if (this.state.onboardingStep < steps.length) {
+                this.showScreen(steps[this.state.onboardingStep]);
+            }
+        },
+
+        checkSurveyCompletion() {
+            const requiredQuestions = ['transport', 'diet', 'flights'];
+            const answered = requiredQuestions.every(q => this.state.onboardingData[q]);
+            document.getElementById('survey-continue-btn').disabled = !answered;
+        },
+
+        calculateCarbonProfile() {
+            const data = this.state.onboardingData;
+            let impactScore = 0;
+            let estimatedAnnual = 0;
+            
+            // Transport impact
+            if (data.transport?.impact === 'high') { impactScore += 3; estimatedAnnual += 4.5; }
+            else if (data.transport?.impact === 'medium') { impactScore += 2; estimatedAnnual += 2.2; }
+            else { impactScore += 1; estimatedAnnual += 0.5; }
+            
+            // Diet impact
+            if (data.diet?.impact === 'high') { impactScore += 3; estimatedAnnual += 3.8; }
+            else if (data.diet?.impact === 'medium') { impactScore += 2; estimatedAnnual += 2.1; }
+            else { impactScore += 1; estimatedAnnual += 0.8; }
+            
+            // Flight impact
+            if (data.flights?.impact === 'high') { impactScore += 3; estimatedAnnual += 2.9; }
+            else if (data.flights?.impact === 'medium') { impactScore += 2; estimatedAnnual += 1.2; }
+            else { impactScore += 1; estimatedAnnual += 0.1; }
+
+            // Determine level
+            let level, levelData;
+            if (impactScore <= 4) {
+                level = 'low';
+                levelData = {
+                    title: 'Eco-Consciente',
+                    description: 'Tu estilo de vida ya es bastante sostenible. ¡Sigue así!',
+                    color: 'bg-green-500',
+                    fillWidth: '25%',
+                    fillColor: 'bg-green-500'
+                };
+            } else if (impactScore <= 7) {
+                level = 'medium';
+                levelData = {
+                    title: 'En Desarrollo',
+                    description: 'Tienes potencial para reducir tu impacto ambiental.',
+                    color: 'bg-yellow-500',
+                    fillWidth: '60%',
+                    fillColor: 'bg-yellow-500'
+                };
+            } else {
+                level = 'high';
+                levelData = {
+                    title: 'Alto Impacto',
+                    description: 'Hay muchas oportunidades para mejorar tu huella.',
+                    color: 'bg-red-500',
+                    fillWidth: '90%',
+                    fillColor: 'bg-red-500'
+                };
+            }
+
+            this.state.userCarbonProfile = { level, estimatedAnnual: estimatedAnnual.toFixed(1) };
+            this.renderCarbonResults(levelData);
+        },
+
+        renderCarbonResults(levelData) {
+            const iconEl = document.getElementById('impact-level-icon');
+            const titleEl = document.getElementById('impact-level-title');
+            const descEl = document.getElementById('impact-level-description');
+            const fillEl = document.getElementById('carbon-level-fill');
+            const footprintEl = document.getElementById('estimated-footprint');
+            const tipsEl = document.getElementById('personalized-tips');
+
+            iconEl.className = `w-24 h-24 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl text-white ${levelData.color}`;
+            iconEl.innerHTML = '<i class="fa-solid fa-earth-americas"></i>';
+            titleEl.textContent = levelData.title;
+            descEl.textContent = levelData.description;
+            fillEl.className = `carbon-level-fill h-full ${levelData.fillColor}`;
+            fillEl.style.width = levelData.fillWidth;
+            footprintEl.textContent = this.state.userCarbonProfile.estimatedAnnual;
+
+            // Generate personalized tips
+            const tips = this.generatePersonalizedTips();
+            tipsEl.innerHTML = tips.map(tip => `
+                <div class="flex items-start gap-3 p-2 rounded-lg bg-light-bg dark:bg-dark-bg">
+                    <i class="fa-solid fa-lightbulb text-yellow-500 mt-1"></i>
+                    <p class="text-sm">${tip}</p>
+                </div>
+            `).join('');
+        },
+
+        generatePersonalizedTips() {
+            const data = this.state.onboardingData;
+            const tips = [];
+            
+            if (data.transport?.impact === 'high') {
+                tips.push('Considera usar transporte público o bicicleta para viajes cortos.');
+            }
+            if (data.diet?.impact === 'high') {
+                tips.push('Intenta tener un "lunes sin carne" cada semana.');
+            }
+            if (data.flights?.impact === 'high') {
+                tips.push('Explora destinos locales para reducir vuelos innecesarios.');
+            }
+            
+            tips.push('Pequeños cambios diarios pueden generar un gran impacto.');
+            return tips.slice(0, 3);
+        },
+
+        completeOnboarding() {
+            if (!this.state.onboardingData.goalReduction) return;
+            
+            // Create initial goal
+            const initialGoal = {
+                id: Date.now(),
+                type: 'reduce-total',
+                target: this.state.onboardingData.goalReduction,
+                timeframe: 30,
+                startDate: new Date().toISOString(),
+                progress: 0,
+                completed: false
+            };
+            
+            this.state.personalGoals.push(initialGoal);
+            localStorage.setItem('personalGoals', JSON.stringify(this.state.personalGoals));
+            localStorage.setItem('onboardingCompleted', 'true');
+            localStorage.setItem('onboardingData', JSON.stringify(this.state.onboardingData));
+            
+            this.navigateTo('screen-dashboard');
+            this.showToast('¡Bienvenido a EcoTrack! Tu viaje hacia la sostenibilidad comienza ahora.');
+        },
+
+        // ===== GOALS SYSTEM =====
+        handleGoalCreation(e) {
+            e.preventDefault();
+            const type = document.getElementById('goal-type').value;
+            const target = parseInt(document.getElementById('goal-target').value);
+            const timeframe = parseInt(document.getElementById('goal-timeframe').value);
+            
+            if (!type || !target || !timeframe) {
+                this.showToast('Por favor completa todos los campos.', 'error');
+                return;
+            }
+
+            const newGoal = {
+                id: Date.now(),
+                type,
+                target,
+                timeframe,
+                startDate: new Date().toISOString(),
+                progress: 0,
+                completed: false
+            };
+
+            this.state.personalGoals.push(newGoal);
+            localStorage.setItem('personalGoals', JSON.stringify(this.state.personalGoals));
+            
+            this.hideModal('modal-set-goal');
+            this.renderDashboard();
+            this.showToast('¡Meta creada exitosamente!');
+            document.getElementById('goal-form').reset();
+        },
+
+        renderGoalProgress() {
+            const container = document.getElementById('goal-progress-container');
+            const activeGoals = this.state.personalGoals.filter(g => !g.completed);
+            
+            if (activeGoals.length === 0) {
+                container.innerHTML = '<p class="text-sm text-light-text-secondary dark:text-dark-text-secondary text-center">Establece una meta para comenzar</p>';
+                return;
+            }
+
+            const goal = activeGoals[0]; // Show first active goal
+            const daysElapsed = Math.floor((new Date() - new Date(goal.startDate)) / (1000 * 60 * 60 * 24));
+            const daysTotal = goal.timeframe;
+            const timeProgress = Math.min((daysElapsed / daysTotal) * 100, 100);
+            
+            container.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-sm font-medium">${this.getGoalTypeLabel(goal.type)}</p>
+                    <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">${daysElapsed}/${daysTotal} días</p>
+                </div>
+                <div class="relative w-20 h-20 mx-auto mb-3">
+                    <svg class="goal-progress-ring w-20 h-20">
+                        <circle cx="40" cy="40" r="32" stroke="var(--border-color)" stroke-width="4" fill="none"/>
+                        <circle cx="40" cy="40" r="32" stroke="var(--primary-color)" stroke-width="4" fill="none"
+                                stroke-dasharray="201.06" stroke-dashoffset="${201.06 - (201.06 * goal.progress / 100)}"
+                                class="goal-progress-circle"/>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <span class="text-lg font-bold">${Math.round(goal.progress)}%</span>
+                    </div>
+                </div>
+                <p class="text-sm text-center">Meta: Reducir ${goal.target}% en ${goal.timeframe} días</p>
+            `;
+        },
+
+        getGoalTypeLabel(type) {
+            const labels = {
+                'reduce-total': 'Reducir Huella Total',
+                'reduce-transport': 'Reducir Transporte',
+                'reduce-food': 'Reducir Alimentación',
+                'increase-green': 'Más Actividades Verdes'
+            };
+            return labels[type] || type;
+        },
+
+        // ===== DAILY TIPS SYSTEM =====
+        generateDailyTip() {
+            let relevantTips = [...this.state.dailyTips];
+            
+            // Personalize based on onboarding data
+            if (this.state.onboardingData.transport?.impact === 'high') {
+                relevantTips = relevantTips.filter(tip => tip.category === 'transport' || tip.category === 'general');
+            }
+            if (this.state.onboardingData.diet?.impact === 'high') {
+                relevantTips = relevantTips.filter(tip => tip.category === 'food' || tip.category === 'general');
+            }
+            
+            if (relevantTips.length === 0) relevantTips = this.state.dailyTips;
+            
+            const randomTip = relevantTips[Math.floor(Math.random() * relevantTips.length)];
+            document.getElementById('daily-tip-text').textContent = randomTip.tip;
+        },
+
+        // ===== CARBON COMPENSATION CALCULATOR =====
+        calculateCompensation() {
+            const amount = parseFloat(document.getElementById('compensation-amount').value);
+            if (!amount || amount <= 0) {
+                this.showToast('Ingresa una cantidad válida.', 'error');
+                return;
+            }
+
+            const options = [
+                { method: 'Plantar árboles', quantity: Math.ceil(amount / 21.8), unit: 'árboles', cost: Math.ceil(amount * 0.25), icon: '🌳' },
+                { method: 'Energía renovable', quantity: Math.ceil(amount / 0.45), unit: 'kWh', cost: Math.ceil(amount * 0.12), icon: '⚡' },
+                { method: 'Proyectos forestales', quantity: Math.ceil(amount / 15.2), unit: 'm²', cost: Math.ceil(amount * 0.18), icon: '🌲' }
+            ];
+
+            const resultsContainer = document.getElementById('compensation-results');
+            const optionsContainer = document.getElementById('compensation-options');
+            
+            optionsContainer.innerHTML = options.map(opt => `
+                <div class="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-dark-card border border-green-200 dark:border-green-800">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${opt.icon}</span>
+                        <div>
+                            <p class="font-medium">${opt.method}</p>
+                            <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">${opt.quantity} ${opt.unit}</p>
+                        </div>
+                    </div>
+                    <p class="font-bold text-green-600 dark:text-green-400">${opt.cost}</p>
+                </div>
+            `).join('');
+            
+            resultsContainer.classList.remove('hidden');
+        },
+
+        // ===== ALTERNATIVES SUGGESTIONS =====
+        generateAlternatives(activity) {
+            const alternatives = {
+                'car-gasoline': [
+                    'Usar transporte público puede reducir emisiones un 85%',
+                    'Caminar o bicicleta para esta distancia: 0 kg CO₂'
+                ],
+                'beef-meat': [
+                    'Pollo reduce emisiones en 60% vs carne de res',
+                    'Opción vegana para esta comida: -95% emisiones'
+                ],
+                'flight-domestic': [
+                    'Tren para esta ruta puede ahorrar 75% de emisiones',
+                    'Videoconferencia evitaría 100% de las emisiones'
+                ]
+            };
+            
+            return alternatives[activity.factorId] || ['Busca alternativas más sostenibles para esta actividad'];
+        },
+
+        // ===== EXPORT FUNCTIONALITY =====
+        exportData() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Header
+                doc.setFontSize(20);
+                doc.setFont(undefined, 'bold');
+                doc.text('EcoTrack - Reporte Personal', 20, 20);
+                
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Usuario: ${this.state.user?.name || 'Usuario'}`, 20, 30);
+                doc.text(`Fecha: ${new Date().toLocaleDateString('es-ES')}`, 20, 37);
+                
+                // Statistics
+                const totalEmissions = this.state.activities.reduce((sum, act) => sum + act.emissions, 0);
+                doc.setFont(undefined, 'bold');
+                doc.text('Resumen de Actividades', 20, 47);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Huella total: ${totalEmissions.toFixed(2)} kg CO2e`, 20, 54);
+                doc.text(`Actividades registradas: ${this.state.activities.length}`, 20, 61);
+                doc.text(`Puntos acumulados: ${this.state.userPoints}`, 20, 68);
+                
+                // Activities list
+                if (this.state.activities.length > 0) {
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Actividades Recientes', 20, 80);
+                    doc.setFont(undefined, 'normal');
+                    
+                    let yPos = 87;
+                    this.state.activities.slice(0, 10).forEach((act, index) => {
+                        if (yPos > 280) {
+                            doc.addPage();
+                            yPos = 20;
+                        }
+                        doc.text(`${index + 1}. ${act.description} - ${act.emissions.toFixed(2)} kg CO2e`, 20, yPos);
+                        yPos += 7;
+                    });
+                }
+                
+                doc.save(`EcoTrack-Reporte-${new Date().toISOString().split('T')[0]}.pdf`);
+                this.showToast('Reporte exportado exitosamente');
+            } catch (error) {
+                console.error('Error exporting:', error);
+                this.showToast('Error al exportar datos', 'error');
+            }
+        },
+
+        // ===== REMINDERS SYSTEM =====
+        saveReminders() {
+            const dailyEnabled = document.getElementById('reminder-daily').checked;
+            const dailyTime = document.getElementById('reminder-daily-time').value;
+            const weeklyEnabled = document.getElementById('reminder-weekly').checked;
+            const weeklyDay = parseInt(document.getElementById('reminder-weekly-day').value);
+            
+            this.state.reminders = {
+                daily: { enabled: dailyEnabled, time: dailyTime },
+                weekly: { enabled: weeklyEnabled, day: weeklyDay }
+            };
+            
+            localStorage.setItem('reminders', JSON.stringify(this.state.reminders));
+            this.hideModal('modal-reminders');
+            this.showToast('Recordatorios configurados');
+            
+            if (dailyEnabled || weeklyEnabled) {
+                this.scheduleNotifications();
+            }
+        },
+
+        scheduleNotifications() {
+            // Simple implementation - in production would use service workers
+            if (this.state.reminders.daily.enabled) {
+                const now = new Date();
+                const [hours, minutes] = this.state.reminders.daily.time.split(':');
+                const reminderTime = new Date();
+                reminderTime.setHours(parseInt(hours), parseInt(minutes), 0);
+                
+                if (reminderTime <= now) {
+                    reminderTime.setDate(reminderTime.getDate() + 1);
+                }
+                
+                setTimeout(() => {
+                    this.showToast('¡Recuerda registrar tus actividades del día!', 'success', 5000);
+                }, reminderTime - now);
+            }
+        },
+
+        // ===== CORE APP LOGIC =====
+        async loadEmissionFactors() {
+            try {
+                const response = await fetch('emission-factors.json');
+                if (!response.ok) throw new Error('Network response was not ok');
+                this.state.emissionFactors = await response.json();
+            } catch (error) {
+                console.warn('Could not load emission-factors.json. Using mock data.', error);
+                this.state.emissionFactors = [
+                  { "id": "car-gasoline", "name": "Coche (Gasolina)", "unit": "kg CO2e/km", "value": 0.17, "source": "DEFRA", "sourceUrl": "#" },
+                  { "id": "bicycle", "name": "Bicicleta", "unit": "kg CO2e/km", "value": 0, "source": "ECF", "sourceUrl": "#" },
+                  { "id": "public-transport", "name": "Transporte Público", "unit": "kg CO2e/km", "value": 0.04, "source": "DEFRA", "sourceUrl": "#" },
+                  { "id": "flight-domestic", "name": "Vuelo (Doméstico)", "unit": "kg CO2e/km", "value": 0.25, "source": "DEFRA", "sourceUrl": "#" },
+                  { "id": "beef-meat", "name": "Carne de Res", "unit": "kg CO2e/kg", "value": 27.0, "source": "Our World in Data", "sourceUrl": "#" },
+                  { "id": "chicken-meat", "name": "Carne de Pollo", "unit": "kg CO2e/kg", "value": 6.9, "source": "Our World in Data", "sourceUrl": "#" },
+                  { "id": "vegan-meal", "name": "Comida Vegana", "unit": "kg CO2e/meal", "value": 0.5, "source": "Our World in Data", "sourceUrl": "#" },
+                  { "id": "electric-grid", "name": "Electricidad (Red General)", "unit": "kg CO2e/kWh", "value": 0.23, "source": "IEA", "sourceUrl": "#" },
+                  { "id": "landfill-waste", "name": "Residuos a Vertedero", "unit": "kg CO2e/kg", "value": 0.57, "source": "EPA", "sourceUrl": "#" }
+                ];
+            }
+        },
+
+        addEventListeners() {
+            document.getElementById('login-form').addEventListener('submit', this.handleLogin.bind(this));
+            document.getElementById('register-form').addEventListener('submit', this.handleRegister.bind(this));
+            document.getElementById('edit-profile-form').addEventListener('submit', this.handleProfileUpdate.bind(this));
+            document.getElementById('toggle-password-login').addEventListener('click', () => this.togglePasswordVisibility('login-password'));
+            document.getElementById('toggle-password-register').addEventListener('click', () => this.togglePasswordVisibility('register-password'));
+            document.getElementById('dark-mode-toggle').addEventListener('click', this.toggleDarkMode.bind(this));
+            document.getElementById('activity-form').addEventListener('submit', this.handleActivityLog.bind(this));
+            document.getElementById('activity-category').addEventListener('change', this.renderDynamicFormFields.bind(this));
+            document.getElementById('forum-post-form').addEventListener('submit', this.handleForumPost.bind(this));
+        },
+
+        calculateEmissions(activityData) {
+            const factor = this.state.emissionFactors.find(f => f.id === activityData.factorId);
+            if (!factor) {
+                this.showToast(`Factor de emisión no encontrado para: ${activityData.factorId}`, 'error');
+                throw new Error(`Factor not found: ${activityData.factorId}`);
+            }
+            const emissions = activityData.value * factor.value;
+            return {
+                emissions: parseFloat(emissions.toFixed(2)),
+                formula: `${activityData.value} x ${factor.value.toFixed(2)}`,
+                factorUsed: factor.name,
+                source: factor.source,
+                sourceUrl: factor.sourceUrl,
+                points: Math.round(10 - emissions) > 0 ? Math.round(10 - emissions) : 1
+            };
+        },
+
+        // ===== UI & NAVIGATION =====
+        showScreen(id) {
+            if (this.state.currentScreen === id) return;
+            this.state.previousScreen = this.state.currentScreen;
+            this.state.currentScreen = id;
+            
+            document.querySelectorAll('.app-screen').forEach(screen => screen.classList.add('hidden'));
+            const screenToShow = document.getElementById(id);
+            if (screenToShow) {
+                screenToShow.classList.remove('hidden');
+                const renderMap = {
+                    'screen-dashboard': this.renderDashboard,
+                    'screen-stats': this.renderCharts,
+                    'screen-community': this.renderForum,
+                    'screen-profile': this.renderProfile,
+                    'screen-notifications': this.renderNotifications,
+                    'screen-challenges': this.renderChallenges,
+                    'screen-achievements': this.renderAchievementsPage,
+                    'screen-goals': this.renderGoals,
+                };
+                if(renderMap[id]) renderMap[id].call(this);
+            }
+        },
+        
+        navigateTo(screenId, navElement) {
+            this.showScreen(screenId);
+            if(navElement){
+                document.querySelectorAll('.bottom-nav .nav-item').forEach(item => item.classList.remove('active'));
+                navElement.classList.add('active');
+            }
+        },
+
+        goBack() {
+            if (this.state.previousScreen) {
+                this.navigateTo(this.state.previousScreen);
+            } else {
+                this.navigateTo('screen-dashboard');
+            }
+        },
+
+        showToast(message, type = 'success', duration = 3000) {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = message;
+            toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 scale-95 opacity-0 transition-transform transition-opacity duration-300 text-white text-center px-6 py-2 rounded-full shadow-lg z-[101]';
+            const bgColor = type === 'error' ? 'bg-red-error' : 'bg-primary-DEFAULT';
+            toast.classList.add(bgColor);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), duration);
+        },
+        
+        showModal(id) {
+            const modal = document.getElementById(id);
+            if(modal) {
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.add('show'), 10);
+            }
+        },
+
+        hideModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.remove('show');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+        },
+        
+        // ===== HANDLERS & USER ACTIONS =====
+        handleLogin(e) {
+            e.preventDefault();
+            if (!this.validateForm('login')) return;
+            
+            const email = document.getElementById('login-email').value;
+            const name = "Usuario Eco";
+            this.state.user = { name, email };
+            localStorage.setItem('user', JSON.stringify(this.state.user));
+            
+            const completedOnboarding = localStorage.getItem('onboardingCompleted');
+            if (!completedOnboarding) {
+                this.showScreen('screen-onboarding-welcome');
+            } else {
+                this.state.activities = JSON.parse(localStorage.getItem('activities')) || [];
+                this.state.personalGoals = JSON.parse(localStorage.getItem('personalGoals')) || [];
+                this.navigateTo('screen-dashboard');
+                this.updateUserStats();
+            }
+            
+            this.showToast(`¡Bienvenido de nuevo, ${name}!`);
+            this.renderDashboardHeader();
+        },
+
+        handleRegister(e) {
+            e.preventDefault();
+            if (!this.validateForm('register')) return;
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            this.state.user = { name, email };
+            localStorage.setItem('user', JSON.stringify(this.state.user));
+            
+            this.showScreen('screen-onboarding-welcome');
+            this.showToast(`¡Registro exitoso! Hola, ${name}.`);
+        },
+        
+        handleProfileUpdate(e) {
+            e.preventDefault();
+            const newName = document.getElementById('edit-profile-name').value;
+            if (newName && newName.trim() !== '') {
+                this.state.user.name = newName.trim();
+                localStorage.setItem('user', JSON.stringify(this.state.user));
+                this.renderProfile();
+                this.renderDashboardHeader();
+                this.hideModal('modal-edit-profile');
+                this.showToast('Perfil actualizado con éxito.');
+            }
+        },
+
+        handleActivityLog(e) {
+            e.preventDefault();
+            const category = document.getElementById('activity-category').value;
+            const value = parseFloat(document.getElementById('activity-value')?.value);
+            let factorId, description;
+            
+            switch(category) {
+                case 'transporte':
+                    factorId = document.getElementById('transport-type').value;
+                    description = document.querySelector('#transport-type option:checked').textContent;
+                    break;
+                case 'alimentacion':
+                    factorId = document.getElementById('food-type').value;
+                    description = document.querySelector('#food-type option:checked').textContent;
+                    break;
+                case 'energia':
+                    factorId = 'electric-grid';
+                    description = 'Consumo de energía';
+                    break;
+                case 'residuos':
+                    factorId = 'landfill-waste';
+                    description = 'Residuos generados';
+                    break;
+            }
+            
+            if (!category || !value || !factorId) {
+                this.showToast('Por favor, completa todos los campos.', 'error');
+                return;
+            }
+            
+            try {
+                const result = this.calculateEmissions({ factorId, value });
+                const newActivity = {
+                    id: Date.now(),
+                    date: new Date().toISOString(),
+                    category,
+                    value,
+                    factorId,
+                    description: `${description} (${value})`,
+                    emissions: result.emissions
+                };
+                
+                this.state.activities.unshift(newActivity);
+                localStorage.setItem('activities', JSON.stringify(this.state.activities));
+                
+                this.addPoints(result.points);
+                this.updateChallengeProgress(newActivity);
+                this.updateGoalProgress(newActivity);
+                
+                // Show calculation modal with alternatives
+                document.getElementById('modal-carbon-saved').textContent = `Has añadido ${result.emissions} kg de CO₂e a tu huella.`;
+                document.getElementById('modal-formula').textContent = result.formula;
+                document.getElementById('modal-factor').textContent = result.factorUsed;
+                const sourceEl = document.getElementById('modal-source');
+                sourceEl.textContent = result.source;
+                sourceEl.href = result.sourceUrl;
+                
+                // Generate alternatives
+                const alternatives = this.generateAlternatives(newActivity);
+                document.getElementById('alternatives-list').innerHTML = alternatives.map(alt => 
+                    `<p class="text-blue-600 dark:text-blue-400">• ${alt}</p>`
+                ).join('');
+                
+                this.hideModal('modal-add-activity');
+                this.showModal('modal-calculation');
+                this.renderDashboard();
+                
+                document.getElementById('activity-form').reset();
+                this.renderDynamicFormFields();
+            } catch(error) {
+                console.error(error);
+            }
+        },
+
+        handleForumPost(e) {
+            e.preventDefault();
+            const text = document.getElementById('forum-post-text').value.trim();
+            if (!text) return;
+            
+            // Add to mock forum (in real app, would send to server)
+            this.showToast('Post publicado en la comunidad');
+            document.getElementById('forum-post-text').value = '';
+        },
+        
+        startChallenge(challengeId) {
+            const challengeIndex = this.state.challenges.available.findIndex(c => c.id === challengeId);
+            if(challengeIndex > -1) {
+                const [challengeToStart] = this.state.challenges.available.splice(challengeIndex, 1);
+                this.state.challenges.active.push(challengeToStart);
+                this.renderChallenges('available');
+                this.showToast('¡Desafío aceptado!');
+            }
+        },
+
+        updateChallengeProgress(activity) {
+            this.state.challenges.active.forEach(ch => {
+                if(ch.category === activity.category && (!ch.factorId || ch.factorId === activity.factorId)) {
+                    ch.progress += activity.value;
+                    if(ch.progress >= ch.goal) {
+                        this.completeChallenge(ch.id);
+                    }
+                }
+            });
+        },
+
+        updateGoalProgress(activity) {
+            // Update personal goals based on new activity
+            this.state.personalGoals.forEach(goal => {
+                if (goal.completed) return;
+                
+                const baseline = this.state.userCarbonProfile.estimatedAnnual * 1000 / 365; // Daily baseline
+                const daysElapsed = Math.floor((new Date() - new Date(goal.startDate)) / (1000 * 60 * 60 * 24));
+                const expectedEmissions = baseline * daysElapsed;
+                const actualEmissions = this.state.activities
+                    .filter(act => new Date(act.date) >= new Date(goal.startDate))
+                    .reduce((sum, act) => sum + act.emissions, 0);
+                
+                const reduction = Math.max(0, ((expectedEmissions - actualEmissions) / expectedEmissions) * 100);
+                goal.progress = Math.min(reduction, goal.target);
+                
+                if (goal.progress >= goal.target) {
+                    goal.completed = true;
+                    this.addPoints(100);
+                    this.showToast(`¡Meta "${this.getGoalTypeLabel(goal.type)}" completada!`);
+                }
+            });
+            
+            localStorage.setItem('personalGoals', JSON.stringify(this.state.personalGoals));
+        },
+
+        completeChallenge(challengeId) {
+            const challengeIndex = this.state.challenges.active.findIndex(c => c.id === challengeId);
+             if(challengeIndex > -1) {
+                const [completedChallenge] = this.state.challenges.active.splice(challengeIndex, 1);
+                this.state.challenges.completed.push(completedChallenge);
+                this.addPoints(completedChallenge.reward);
+                this.showToast(`¡Desafío '${completedChallenge.title}' completado! +${completedChallenge.reward} puntos.`, 'success');
+            }
+        },
+
+        addPoints(points) {
+            this.state.userPoints += points;
+            this.updateUserStats();
+            this.checkAchievements();
+        },
+
+        checkAchievements() {
+            this.state.achievements.forEach(ach => {
+                if(!ach.unlocked && this.state.userPoints >= ach.requiredPoints) {
+                    ach.unlocked = true;
+                    document.getElementById('modal-achievement-name').textContent = ach.name;
+                    this.showModal('modal-achievement-unlocked');
+                }
+            });
+        },
+        
+        updateUserStats() {
+            const levels = ["Eco-Padawan", "Eco-Aprendiz", "Eco-Guerrero", "Eco-Maestro", "Eco-Leyenda"];
+            this.state.userLevel = Math.floor(this.state.userPoints / 100) + 1;
+            const currentLevelName = levels[Math.min(this.state.userLevel - 1, levels.length - 1)];
+            document.getElementById('user-level').textContent = `Nivel ${this.state.userLevel}: ${currentLevelName}`;
+            
+            const pointsForNextLevel = 100;
+            const currentLevelPoints = this.state.userPoints % pointsForNextLevel;
+            const progress = (currentLevelPoints / pointsForNextLevel) * 100;
+
+            document.getElementById('points-count').textContent = `${this.state.userPoints} Puntos`;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+        },
+
+        logout() {
+            const initialState = {
+                user: null,
+                currentScreen: 'loading-screen',
+                previousScreen: null,
+                activities: [],
+                isDarkMode: this.state.isDarkMode, // Preserve theme preference
+                challenges: { available: [], active: [], completed: [] },
+                achievements: [],
+                userLevel: 1,
+                userPoints: 0,
+                onboardingStep: 0,
+                onboardingData: {},
+                personalGoals: [],
+                reminders: { daily: { enabled: false, time: '19:00' }, weekly: { enabled: false, day: 0 } }
+            };
+            
+            this.state = { ...this.state, ...initialState };
+            localStorage.removeItem('user');
+            localStorage.removeItem('activities');
+            localStorage.removeItem('personalGoals');
+            localStorage.removeItem('onboardingCompleted');
+            localStorage.removeItem('onboardingData');
+            localStorage.removeItem('reminders');
+            
+            this.navigateTo('screen-login');
+            this.showToast('Has cerrado sesión.');
+        },
+        
+        // ===== RENDER FUNCTIONS =====
+        renderDashboard() {
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('dashboard-skeleton').classList.remove('hidden');
+            
+            setTimeout(() => {
+                this.renderDashboardHeader();
+                this.generateDailyTip();
+                
+                const totalEmissions = this.state.activities.reduce((sum, act) => sum + act.emissions, 0);
+                document.getElementById('weekly-carbon-footprint').textContent = `${totalEmissions.toFixed(2)} kg CO₂e`;
+                document.getElementById('weekly-footprint-tip').querySelector('span').textContent = 
+                    `Basado en ${this.state.activities.length} actividades.`;
+                
+                this.renderGoalProgress();
+                this.renderActivityList();
+                this.renderGamification();
+                this.renderVirtualGarden();
+                
+                document.getElementById('dashboard-skeleton').classList.add('hidden');
+                document.getElementById('dashboard-content').classList.remove('hidden');
+            }, 800);
+        },
+
+        renderDashboardHeader() {
+             if (!this.state.user) return;
+            document.getElementById('user-name').textContent = this.state.user.name;
+            document.getElementById('user-avatar').src = `https://placehold.co/48x48/10b981/ffffff?text=${this.state.user.name.charAt(0).toUpperCase()}`;
+        },
+
+        renderActivityList() {
+            const listContainer = document.getElementById('activity-list');
+            const noActivitiesEl = document.getElementById('no-activities');
+            listContainer.innerHTML = '';
+            
+            if (this.state.activities.length === 0) {
+                noActivitiesEl.classList.remove('hidden');
+                return;
+            }
+            
+            noActivitiesEl.classList.add('hidden');
+            const icons = { transporte: 'fa-car', alimentacion: 'fa-utensils', energia: 'fa-bolt', residuos: 'fa-trash' };
+            
+            this.state.activities.slice(0, 5).forEach(act => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between p-3 bg-light-bg dark:bg-dark-bg rounded-xl';
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-primary-DEFAULT/10 text-primary-DEFAULT flex items-center justify-center">
+                            <i class="fa-solid ${icons[act.category]}"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold">${act.description}</p>
+                            <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                                ${new Date(act.date).toLocaleDateString()}
+                            </p>
+                        </div>
+                    </div>
+                    <p class="font-bold text-primary-DEFAULT">${act.emissions.toFixed(2)} kg</p>
+                `;
+                listContainer.appendChild(div);
+            });
+        },
+
+        renderGamification() {
+            this.updateUserStats();
+            const unlockedAchievements = this.state.achievements.filter(a => a.unlocked).length;
+            document.getElementById('achievements-count').textContent = unlockedAchievements;
+            
+            const activeChallenges = this.state.challenges.active.length;
+            document.getElementById('challenges-count').textContent = `${activeChallenges}/3`;
+        },
+
+        renderVirtualGarden() {
+            const garden = document.getElementById('virtual-garden');
+            const placeholder = document.getElementById('garden-placeholder');
+            const plantTypes = ['🌱', '🌿', '🌷', '🌳', '🌻', '🌲'];
+            const numPlants = this.state.activities.length;
+            
+            garden.querySelectorAll('.plant').forEach(p => p.remove());
+            
+            if (numPlants === 0) {
+                placeholder.classList.remove('hidden');
+                return;
+            }
+            
+            placeholder.classList.add('hidden');
+            
+            for (let i = 0; i < numPlants; i++) {
+                const plant = document.createElement('span');
+                plant.className = 'plant absolute text-3xl plant-grow-animation';
+                plant.textContent = plantTypes[i % plantTypes.length];
+                plant.style.left = `${(i * 20 + 10) % 90}%`;
+                plant.style.bottom = `${Math.random() * 10 + 5}%`;
+                plant.style.animationDelay = `${i * 100}ms`;
+                garden.appendChild(plant);
+            }
+        },
+
+        renderGoals() {
+            const container = document.getElementById('goals-list');
+            container.innerHTML = '';
+            
+            if (this.state.personalGoals.length === 0) {
+                container.innerHTML = '<p class="text-center text-light-text-secondary dark:text-dark-text-secondary">No tienes metas establecidas.</p>';
+                return;
+            }
+            
+            this.state.personalGoals.forEach(goal => {
+                const daysElapsed = Math.floor((new Date() - new Date(goal.startDate)) / (1000 * 60 * 60 * 24));
+                const daysRemaining = Math.max(0, goal.timeframe - daysElapsed);
+                const isExpired = daysRemaining === 0 && !goal.completed;
+                
+                const card = document.createElement('div');
+                card.className = `card ${goal.completed ? 'border-2 border-green-500' : ''} ${isExpired ? 'opacity-60' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex-1">
+                            <h4 class="font-bold ${goal.completed ? 'text-green-600 dark:text-green-400' : ''}">${this.getGoalTypeLabel(goal.type)}</h4>
+                            <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">Reducir ${goal.target}% en ${goal.timeframe} días</p>
+                        </div>
+                        <div class="text-right">
+                            ${goal.completed ? '<i class="fa-solid fa-check-circle text-green-500 text-2xl"></i>' : 
+                              isExpired ? '<i class="fa-solid fa-clock text-red-500 text-2xl"></i>' : 
+                              `<span class="text-lg font-bold">${Math.round(goal.progress)}%</span>`}
+                        </div>
+                    </div>
+                    <div class="w-full bg-light-border dark:bg-dark-border rounded-full h-2">
+                        <div class="h-2 rounded-full transition-all duration-500 ${goal.completed ? 'bg-green-500' : isExpired ? 'bg-red-500' : 'bg-primary-DEFAULT'}" 
+                             style="width: ${Math.min(goal.progress, 100)}%"></div>
+                    </div>
+                    <p class="text-xs text-right mt-1 ${isExpired ? 'text-red-500' : 'text-light-text-secondary dark:text-dark-text-secondary'}">
+                        ${goal.completed ? '¡Completado!' : isExpired ? 'Expirado' : `${daysRemaining} días restantes`}
+                    </p>
+                `;
+                container.appendChild(card);
+            });
+        },
+
+        renderForum() {
+            const postsContainer = document.getElementById('forum-posts');
+            const mockPosts = [
+                { avatar: 'S', name: 'Sofia', time: '2h', content: '¡Hoy fui al trabajo en bici! Se siente genial saber que no emití nada de CO2.' },
+                { avatar: 'L', name: 'Luis', time: '5h', content: 'Probé una receta vegana para la cena y estuvo deliciosa. ¡Pequeños cambios que suman!' },
+                { avatar: 'A', name: 'Ana', time: '1d', content: '¿Alguien tiene consejos para reducir el consumo de plástico en la compra semanal?' }
+            ];
+            
+            postsContainer.innerHTML = mockPosts.map(post => `
+                <div class="card !p-4 flex gap-3">
+                    <img src="https://placehold.co/40x40/10b981/ffffff?text=${post.avatar}" class="w-10 h-10 rounded-full" alt="Avatar">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center">
+                            <p class="font-semibold">${post.name}</p>
+                            <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">${post.time}</p>
+                        </div>
+                        <p class="text-sm mt-1">${post.content}</p>
+                        <div class="flex gap-4 mt-2 text-light-text-secondary dark:text-dark-text-secondary text-sm">
+                            <button class="hover:text-red-500"><i class="fa-regular fa-heart mr-1"></i>12</button>
+                            <button class="hover:text-primary-DEFAULT"><i class="fa-regular fa-comment mr-1"></i>3</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            const leaderboard = document.getElementById('leaderboard-list');
+            leaderboard.innerHTML = [
+                {name: 'Sofia', points: 250},
+                {name: 'Luis', points: 180},
+                {name: this.state.user?.name || 'Tú', points: this.state.userPoints}
+            ].sort((a,b) => b.points - a.points).map((u, i) => `
+                <div class="flex items-center justify-between p-2 rounded-lg ${u.name === (this.state.user?.name||'Tú') ? 'bg-primary-DEFAULT/10' : ''}">
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold w-6 text-center">${i+1}</span>
+                        <img src="https://placehold.co/32x32/10b981/ffffff?text=${u.name.charAt(0)}" class="w-8 h-8 rounded-full" alt="Avatar">
+                        <p class="font-medium">${u.name}</p>
+                    </div>
+                    <p class="font-bold text-secondary-DEFAULT">${u.points} pts</p>
+                </div>
+            `).join('');
+        },
+
+        renderNotifications() {
+            const list = document.getElementById('notification-list');
+            const mockNotifications = [
+                { icon: 'fa-trophy', color: 'text-secondary-DEFAULT', title: '¡Nuevo Logro!', text: 'Has desbloqueado "Primer Paso". ¡Sigue así!' },
+                { icon: 'fa-flag-checkered', color: 'text-primary-DEFAULT', title: 'Nuevo Desafío Semanal', text: 'Intenta una "Semana sin carne". ¿Aceptas el reto?' },
+                { icon: 'fa-users', color: 'text-blue-500', title: 'Sofia comentó en tu post', text: '"¡Gran idea! Yo también lo intentaré."' }
+            ];
+            
+            list.innerHTML = mockNotifications.map(n => `
+                <div class="flex items-start gap-4 p-3 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg">
+                    <i class="fa-solid ${n.icon} ${n.color} text-xl mt-1"></i>
+                    <div>
+                        <p class="font-semibold">${n.title}</p>
+                        <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">${n.text}</p>
+                    </div>
+                </div>
+            `).join('');
+        },
+
+        renderProfile() {
+            if (!this.state.user) return;
+            this.renderDashboardHeader();
+            const profileName = document.getElementById('profile-name');
+            const profileAvatar = document.getElementById('profile-avatar');
+            
+            profileName.textContent = this.state.user.name;
+            profileAvatar.src = `https://placehold.co/100x100/10b981/ffffff?text=${this.state.user.name.charAt(0).toUpperCase()}`;
+            
+            const achievementsContainer = document.getElementById('user-achievements');
+            achievementsContainer.innerHTML = '';
+            const unlockedAchievements = this.state.achievements.filter(a => this.state.userPoints >= a.requiredPoints);
+            
+            (unlockedAchievements.length > 0 ? unlockedAchievements.slice(0, 4) : []).forEach(ach => {
+                const div = document.createElement('div');
+                div.className = 'flex flex-col items-center text-center';
+                div.innerHTML = `
+                    <div class="w-14 h-14 rounded-full bg-secondary-DEFAULT/10 text-secondary-DEFAULT flex items-center justify-center mb-2">
+                        <i class="fa-solid ${ach.icon} text-2xl"></i>
+                    </div>
+                    <p class="text-xs font-semibold">${ach.name}</p>
+                `;
+                achievementsContainer.appendChild(div);
+            });
+            
+            if(unlockedAchievements.length === 0) {
+                achievementsContainer.innerHTML = '<p class="col-span-4 text-sm text-light-text-secondary dark:text-dark-text-secondary">Aún no tienes logros.</p>';
+            }
+        },
+
+        renderCharts() {
+            if (this.emissionsChart) this.emissionsChart.destroy();
+            if (this.categoryChart) this.categoryChart.destroy();
+            
+            const emissionsCtx = document.getElementById('emissions-chart').getContext('2d');
+            const categoryCtx = document.getElementById('category-chart').getContext('2d');
+            
+            const emissionsByCategory = { transporte: 0, alimentacion: 0, energia: 0, residuos: 0 };
+            let totalFootprint = 0;
+            let bestDay = { date: null, value: Infinity };
+            
+            this.state.activities.forEach(act => {
+                totalFootprint += act.emissions;
+                if(act.emissions < bestDay.value) {
+                    bestDay = {
+                        date: new Date(act.date).toLocaleDateString('es-ES', {weekday: 'long'}), 
+                        value: act.emissions
+                    };
+                }
+                if (emissionsByCategory.hasOwnProperty(act.category)) {
+                    emissionsByCategory[act.category] += act.emissions;
+                }
+            });
+            
+            document.getElementById('stats-total-footprint').textContent = `${totalFootprint.toFixed(2)} kg`;
+            document.getElementById('stats-best-day').textContent = bestDay.date || '--';
+            
+            this.emissionsChart = new Chart(emissionsCtx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'kg CO₂e',
+                        data: this.state.activities.map(a => ({x: new Date(a.date), y: a.emissions})),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { type: 'time', time: { unit: 'day' } },
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+            
+            this.categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(emissionsByCategory).map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+                    datasets: [{
+                        data: Object.values(emissionsByCategory),
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#6b7280'],
+                        borderColor: this.state.isDarkMode ? '#1e293b' : '#ffffff',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '70%'
+                }
+            });
+        },
+
+        renderDynamicFormFields() {
+            const category = document.getElementById('activity-category').value;
+            const container = document.getElementById('dynamic-form-fields');
+            container.innerHTML = '';
+            let fieldsHTML = '';
+            
+            switch(category) {
+                case 'transporte':
+                    fieldsHTML = `
+                        <div>
+                            <select id="transport-type" class="form-input !p-3" required>
+                                <option value="">Tipo de transporte</option>
+                                <option value="car-gasoline">Coche (Gasolina)</option>
+                                <option value="public-transport">Transporte Público</option>
+                                <option value="flight-domestic">Vuelo (Doméstico)</option>
+                                <option value="bicycle">Bicicleta</option>
+                            </select>
+                        </div>
+                        <div class="floating-label-group">
+                            <input type="number" id="activity-value" class="form-input peer" placeholder=" " required>
+                            <label for="activity-value" class="floating-label">Distancia (km)</label>
+                        </div>
+                    `;
+                    break;
+                case 'alimentacion':
+                    fieldsHTML = `
+                        <div>
+                            <select id="food-type" class="form-input !p-3" required>
+                                <option value="">Tipo de alimento</option>
+                                <option value="beef-meat">Carne de res (kg)</option>
+                                <option value="chicken-meat">Carne de pollo (kg)</option>
+                                <option value="vegan-meal">Comida Vegana (plato)</option>
+                            </select>
+                        </div>
+                        <div class="floating-label-group">
+                            <input type="number" id="activity-value" class="form-input peer" placeholder=" " required>
+                            <label for="activity-value" class="floating-label">Cantidad</label>
+                        </div>
+                    `;
+                    break;
+                case 'energia':
+                    fieldsHTML = `
+                        <div class="floating-label-group">
+                            <input type="number" id="activity-value" class="form-input peer" placeholder=" " required>
+                            <label for="activity-value" class="floating-label">Consumo (kWh)</label>
+                        </div>
+                    `;
+                    break;
+                case 'residuos':
+                    fieldsHTML = `
+                        <div class="floating-label-group">
+                            <input type="number" id="activity-value" class="form-input peer" placeholder=" " required>
+                            <label for="activity-value" class="floating-label">Cantidad (kg)</label>
+                        </div>
+                    `;
+                    break;
+            }
+            container.innerHTML = fieldsHTML;
+        },
+
+        renderChallenges(filter = 'available', clickedButton = null) {
+            if(clickedButton) {
+                document.querySelectorAll('#screen-challenges .tab-button').forEach(btn => btn.classList.remove('active'));
+                clickedButton.classList.add('active');
+            }
+            const listContainer = document.getElementById('challenges-list');
+            const challengesToRender = this.state.challenges[filter];
+            listContainer.innerHTML = '';
+            
+            if (challengesToRender.length === 0) {
+                listContainer.innerHTML = '<p class="text-center text-light-text-secondary dark:text-dark-text-secondary">No hay desafíos en esta sección.</p>';
+                return;
+            }
+
+            challengesToRender.forEach(ch => {
+                const progressPercent = Math.min((ch.progress / ch.goal) * 100, 100);
+                const card = document.createElement('div');
+                card.className = 'card flex items-start gap-4';
+                let buttonHTML = '';
+                if (filter === 'available') {
+                    buttonHTML = `<button onclick="App.startChallenge('${ch.id}')" class="btn btn-primary !p-2 !px-4 text-sm">Aceptar</button>`;
+                }
+
+                card.innerHTML = `
+                    <div class="w-12 h-12 bg-primary-DEFAULT/10 text-primary-DEFAULT rounded-lg flex items-center justify-center text-2xl">
+                        <i class="fa-solid ${ch.icon}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold">${ch.title}</h4>
+                        <p class="text-sm text-light-text-secondary dark:text-dark-text-secondary">${ch.description}</p>
+                        ${filter !== 'available' ? `
+                        <div class="w-full bg-light-border dark:bg-dark-border rounded-full h-1.5 mt-2">
+                            <div class="bg-primary-DEFAULT h-1.5 rounded-full" style="width: ${progressPercent}%"></div>
+                        </div>
+                        <p class="text-xs text-right mt-1">${ch.progress.toFixed(0)} / ${ch.goal}</p>
+                        ` : ''}
+                    </div>
+                    ${buttonHTML}
+                `;
+                listContainer.appendChild(card);
+            });
+        },
+
+        renderAchievementsPage() {
+            const grid = document.getElementById('achievements-grid');
+            grid.innerHTML = '';
+            this.state.achievements.forEach(ach => {
+                const unlocked = this.state.userPoints >= ach.requiredPoints;
+                const div = document.createElement('div');
+                div.className = `flex flex-col items-center text-center p-2 rounded-lg transition-opacity duration-500 ${unlocked ? 'opacity-100' : 'opacity-30'}`;
+                div.innerHTML = `
+                    <div class="w-20 h-20 rounded-full ${unlocked ? 'bg-secondary-DEFAULT/10 text-secondary-DEFAULT' : 'bg-light-border dark:bg-dark-border'} flex items-center justify-center mb-2">
+                        <i class="fa-solid ${ach.icon} text-3xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold">${ach.name}</p>
+                    <p class="text-xs text-light-text-secondary dark:text-dark-text-secondary">${ach.requiredPoints} pts</p>
+                `;
+                grid.appendChild(div);
+            });
+        },
+
+        // ===== HELPERS =====
+        validateForm(formType) {
+            let isValid = true;
+            const fields = formType === 'login' ? ['login-email', 'login-password'] : ['register-name', 'register-email', 'register-password'];
+            
+            fields.forEach(id => {
+                const input = document.getElementById(id);
+                const errorEl = document.getElementById(`${id}-error`);
+                errorEl.textContent = '';
+                
+                if (!input.value.trim()) {
+                    errorEl.textContent = 'Este campo es obligatorio.';
+                    isValid = false;
+                } else if (id.includes('email') && !/^\S+@\S+\.\S+$/.test(input.value)) {
+                    errorEl.textContent = 'Por favor, introduce un email válido.';
+                    isValid = false;
+                } else if (id.includes('password') && input.value.length < 6) {
+                    errorEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+                    isValid = false;
+                }
+            });
+            return isValid;
+        },
+
+        togglePasswordVisibility(inputId) {
+            const input = document.getElementById(inputId);
+            const iconContainer = input.parentElement.querySelector('button');
+            if(iconContainer){
+                const icon = iconContainer.querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.classList.replace('fa-eye', 'fa-eye-slash');
+                } else {
+                    input.type = 'password';
+                    icon.classList.replace('fa-eye-slash', 'fa-eye');
+                }
+            }
+        },
+
+        toggleDarkMode() {
+            this.state.isDarkMode = !this.state.isDarkMode;
+            localStorage.setItem('darkMode', this.state.isDarkMode);
+            this.applyTheme();
+        },
+
+        applyTheme() {
+            const toggleIcon = document.getElementById('dark-mode-toggle').querySelector('i');
+            if (this.state.isDarkMode) {
+                document.documentElement.classList.add('dark');
+                toggleIcon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                document.documentElement.classList.remove('dark');
+                toggleIcon.classList.replace('fa-sun', 'fa-moon');
+            }
+            if (this.state.currentScreen === 'screen-stats') {
+                this.renderCharts();
+            }
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html> 
+
